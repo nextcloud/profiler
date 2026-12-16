@@ -30,8 +30,8 @@ class Compare extends Base {
 	#[\Override]
 	protected function execute(InputInterface $input, OutputInterface $output): int {
 		$backtrace = $input->getOption('backtrace');
-		$from = json_decode(file_get_contents($input->getArgument('first')), true);
-		$to = json_decode(file_get_contents($input->getArgument('second')), true);
+		$from = $this->loadProfiles($input->getArgument('first'));
+		$to = $this->loadProfiles($input->getArgument('second'));
 		$fromQuery = array_sum(array_map(function (array $profile): int {
 			return count($profile['collectors']['db']['queries']);
 		}, $from));
@@ -61,6 +61,29 @@ class Compare extends Base {
 		}
 
 		return $result;
+	}
+
+	private function loadProfiles(string $path): array {
+		$contents = file_get_contents($path);
+		if ($contents === false) {
+			throw new \RuntimeException("Could not read profile file: $path");
+		}
+
+		try {
+			$profiles = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+		} catch (\JsonException $e) {
+			throw new \InvalidArgumentException(
+				"Invalid JSON in profile file '$path': {$e->getMessage()}",
+				0,
+				$e,
+			);
+		}
+
+		if (!is_array($profiles) || !array_is_list($profiles)) {
+			throw new \InvalidArgumentException("Profile file must contain a JSON array: $path");
+		}
+
+		return $profiles;
 	}
 
 	private function diff(array $from, array $to): array {
