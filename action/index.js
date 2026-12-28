@@ -80,7 +80,10 @@ const run = async function(command, output, compare, profilerBranch) {
 	const { stdout } = await occ('profiler:list')
 	console.log(stdout.toString('utf8'))
 
-	await occ(`profiler:export > ${output}`)
+	const exportResult = await occ(`profiler:export > ${output}`)
+	if (exportResult.code !== 0) {
+		throw new Error(`Failed to export profiles (exit code ${exportResult.code}).`)
+	}
 
 	if (compare) {
 		const { code, stdout } = await occ(`profiler:compare ${compare} ${output}`)
